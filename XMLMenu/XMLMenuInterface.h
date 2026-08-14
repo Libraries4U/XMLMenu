@@ -7,6 +7,12 @@
 
 NAMESPACE_UPP
 
+enum XMLMenuIconRole
+{
+	XMLMENU_ICON_MENU,
+	XMLMENU_ICON_TOOLBAR
+};
+
 // interface part -- to support backlink from childs and menu editor
 class XMLMenuInterface
 {

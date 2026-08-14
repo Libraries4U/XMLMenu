@@ -21,6 +21,15 @@ template<class T> class WithXMLMenu : public T, public XMLMenuInterface
 		// the bar named 'Main' is the main menu
 		// others are context menus
 		XMLToolBars menuBars;
+
+		// Optional runtime icon indirection. If unset, XMLMenu keeps using
+		// the Image stored in each XMLToolBarItem exactly as before.
+		Function<Image(const String&, XMLMenuIconRole, const Image&)> iconResolver;
+
+		Image ResolveIcon(const String& commandId, XMLMenuIconRole role, const Image& fallback)
+		{
+			return iconResolver ? iconResolver(commandId, role, fallback) : fallback;
+		}
 	
 		// the four corner XMLToolbarFrame frames
 		XMLToolBarFrame topFrame;
@@ -125,6 +134,15 @@ template<class T> class WithXMLMenu : public T, public XMLMenuInterface
 		virtual void SetMenuBars(XMLToolBars &tb)		{ menuBars = pick(tb); RefreshBars(); }
 		virtual XMLToolBars const &GetToolBars(void)	{ SyncBars(); return toolBars; }
 		virtual void SetToolBars(XMLToolBars &tb)		{ toolBars = pick(tb);   RefreshBars(); }
+
+		// Hosts can resolve command icons dynamically (for example by theme
+		// and toolbar size). Existing callers need not set a resolver.
+		WithXMLMenu<T> &SetIconResolver(Function<Image(const String&, XMLMenuIconRole, const Image&)> resolver)
+		{
+			iconResolver = resolver;
+			RefreshBars();
+			return *this;
+		}
 		
 		// controls docking and main menu behaviour
 		WithXMLMenu<T> &DockTop(bool b = true)		{ dockTop = b;		RefreshFrames(); return *this; } 
@@ -487,7 +505,7 @@ template<class T> void WithXMLMenu<T>::SetMenuBar0(Bar &bar, int mnIdx, Array<XM
 		String label = item.GetLabel();
 		if(label == "")
 			label = id;
-		Image const &img = item.GetIcon();
+		Image img = ResolveIcon(id, XMLMENU_ICON_MENU, item.GetIcon());
 		
 		Ctrl *ctrl = cmd.GetCtrl();
 		bool enabled = cmd.GetIsEnabled();
@@ -544,7 +562,7 @@ template<class T> void WithXMLMenu<T>::SetToolBar0(Bar &bar, int tbIdx, Array<XM
 		String label = item.GetLabel();
 		if(label == "")
 			label = id;
-		Image const &img = item.GetIcon();
+		Image img = ResolveIcon(id, XMLMENU_ICON_TOOLBAR, item.GetIcon());
 		
 		Ctrl *ctrl = cmd.GetCtrl();
 		bool enabled = cmd.GetIsEnabled();
